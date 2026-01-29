@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로또 번호 생성기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    :root {
+      --netflix-black: #141414;
+      --netflix-dark: #181818;
+      --netflix-card: #2f2f2f;
+      --netflix-red: #e50914;
+      --netflix-red-hover: #f40612;
+      --netflix-white: #ffffff;
+      --netflix-gray: #808080;
+      --netflix-gray-light: #b3b3b3;
+    }
+    body {
+      min-height: 100vh;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--netflix-black);
+      color: var(--netflix-white);
+      overflow-x: hidden;
+    }
+    /* 상단 바 - 넷플릭스 스타일 */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.7) 0%, transparent 100%);
+      display: flex;
+      align-items: center;
+      padding: 0 4%;
+      z-index: 10;
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.75rem;
+      letter-spacing: 0.02em;
+      color: var(--netflix-red);
+    }
+    /* 히어로 영역 */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6rem 2rem 4rem;
+      background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(229, 9, 20, 0.15) 0%, transparent 50%),
+                  var(--netflix-black);
+    }
+    .hero-title {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.5rem;
+      text-align: center;
+    }
+    .hero-desc {
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--netflix-gray-light);
+      margin-bottom: 2.5rem;
+      text-align: center;
+    }
+    /* 컨트롤 */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .controls label {
+      font-size: 0.9rem;
+      color: var(--netflix-gray-light);
+      font-weight: 500;
+    }
+    .controls select {
+      padding: 0.6rem 1rem;
+      border-radius: 4px;
+      border: none;
+      background: var(--netflix-card);
+      color: var(--netflix-white);
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      min-width: 100px;
+    }
+    .controls select:focus {
+      outline: none;
+    }
+    /* 메인 CTA 버튼 - 넷플릭스 레드 */
+    .btn-play {
+      padding: 0.85rem 2rem;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      border: none;
+      border-radius: 4px;
+      background: var(--netflix-red);
+      color: var(--netflix-white);
+      cursor: pointer;
+      transition: background 0.2s ease;
+      letter-spacing: 0.02em;
+    }
+    .btn-play:hover {
+      background: var(--netflix-red-hover);
+    }
+    .btn-play:active {
+      opacity: 0.9;
+    }
+    /* 결과 카드들 */
+    .result {
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 2rem;
+    }
+    .numbers-card {
+      background: var(--netflix-dark);
+      border-radius: 4px;
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 0.75rem;
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .numbers-card:hover {
+      transform: scale(1.02);
+      border-color: rgba(255,255,255,0.15);
+    }
+    .numbers-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .ball {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: #fff;
+      transition: transform 0.2s ease;
+    }
+    .ball:hover {
+      transform: scale(1.1);
+    }
+    .ball.show {
+      animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .ball.yellow { background: linear-gradient(180deg, #f5c518, #d4a017); box-shadow: 0 2px 8px rgba(212, 160, 23, 0.4); }
+    .ball.blue { background: linear-gradient(180deg, #1e90ff, #1873cd); box-shadow: 0 2px 8px rgba(30, 144, 255, 0.4); }
+    .ball.red { background: linear-gradient(180deg, #e50914, #b20710); box-shadow: 0 2px 8px rgba(229, 9, 20, 0.4); }
+    .ball.gray { background: linear-gradient(180deg, #6c757d, #495057); box-shadow: 0 2px 8px rgba(108, 117, 125, 0.4); }
+    .ball.green { background: linear-gradient(180deg, #20c997, #1aa179); box-shadow: 0 2px 8px rgba(32, 201, 151, 0.4); }
+    /* 히스토리 섹션 */
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      padding-left: 0.25rem;
+      color: var(--netflix-white);
+    }
+    .history {
+      width: 100%;
+      max-width: 520px;
+      padding-top: 2rem;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .history-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+      padding: 0.5rem 0;
+      border-radius: 4px;
+      transition: background 0.2s ease;
+    }
+    .history-row:hover {
+      background: rgba(255,255,255,0.04);
+    }
+    .history-row .small-ball {
+      width: 32px;
+      height: 32px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+    .small-ball.yellow { background: linear-gradient(180deg, #f5c518, #d4a017); }
+    .small-ball.blue { background: linear-gradient(180deg, #1e90ff, #1873cd); }
+    .small-ball.red { background: linear-gradient(180deg, #e50914, #b20710); }
+    .small-ball.gray { background: linear-gradient(180deg, #6c757d, #495057); }
+    .small-ball.green { background: linear-gradient(180deg, #20c997, #1aa179); }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <span class="logo">LOTTO</span>
+  </header>
+
+  <main class="hero">
+    <h1 class="hero-title">로또 번호 생성기</h1>
+    <p class="hero-desc">1~45 중 겹치지 않는 6개 번호를 랜덤 생성합니다</p>
+
+    <div class="controls">
+      <label for="setCount">세트</label>
+      <select id="setCount">
+        <option value="1">1세트</option>
+        <option value="2">2세트</option>
+        <option value="3">3세트</option>
+        <option value="5">5세트</option>
+      </select>
+      <button type="button" class="btn-play" id="generateBtn">번호 뽑기</button>
+    </div>
+
+    <div id="result" class="result"></div>
+
+    <section class="history" id="historySection">
+      <h2 class="section-title">방금 뽑은 번호</h2>
+      <div id="history"></div>
+    </section>
+  </main>
+
+  <script>
+    const colors = ['yellow', 'blue', 'red', 'gray', 'green'];
+    function getBallColor(num) {
+      if (num <= 10) return colors[0];
+      if (num <= 20) return colors[1];
+      if (num <= 30) return colors[2];
+      if (num <= 40) return colors[3];
+      return colors[4];
+    }
+    function generateSet() {
+      const arr = [];
+      while (arr.length < 6) {
+        const n = Math.floor(Math.random() * 45) + 1;
+        if (!arr.includes(n)) arr.push(n);
+      }
+      return arr.sort((a, b) => a - b);
+    }
+    function renderBalls(numbers, size = 'ball') {
+      return numbers.map((n, i) => {
+        const c = getBallColor(n);
+        return `<span class="${size} ${c} show" style="animation-delay: ${i * 0.06}s">${n}</span>`;
+      }).join('');
+    }
+    const resultEl = document.getElementById('result');
+    const historyEl = document.getElementById('history');
+    const setCountEl = document.getElementById('setCount');
+    const generateBtn = document.getElementById('generateBtn');
+    function run() {
+      const count = parseInt(setCountEl.value, 10);
+      const sets = [];
+      for (let i = 0; i < count; i++) sets.push(generateSet());
+      resultEl.innerHTML = '';
+      sets.forEach(set => {
+        const card = document.createElement('div');
+        card.className = 'numbers-card';
+        card.innerHTML = `<div class="numbers-row">${renderBalls(set)}</div>`;
+        resultEl.appendChild(card);
+      });
+      let historyHtml = '';
+      sets.forEach(set => {
+        historyHtml += `<div class="history-row">${renderBalls(set, 'small-ball')}</div>`;
+      });
+      historyEl.innerHTML = historyHtml + historyEl.innerHTML;
+      const maxHistory = 5;
+      while (historyEl.children.length > maxHistory) {
+        historyEl.removeChild(historyEl.lastChild);
+      }
+    }
+    generateBtn.addEventListener('click', run);
+    run();
+  </script>
+</body>
+</html>
